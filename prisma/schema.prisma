@@ -1,0 +1,1461 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id               String    @id @default(cuid())
+  name             String
+  email            String    @unique
+  password         String
+  role             String    @default("DATA_MANAGER")
+  province         String? // Data manager province
+  mobile           String?
+  avatar           String?
+  department       String?
+  position         String?
+  location         String?
+  bio              String?
+  linkedIn         String?
+  preferences      String?   @default("{}") // JSON preferences
+  twoFactorEnabled Boolean   @default(false)
+  twoFactorSecret  String?
+  loginCount       Int       @default(0)
+  lastLogin        DateTime?
+  lastActiveAt     DateTime? // Chat activity
+  emailVerified    Boolean   @default(false)
+  theme            String    @default("system")
+  language         String    @default("en")
+  notifications    String?   @default("{}") // JSON notification settings
+  active           Boolean   @default(true)
+  deleted          Boolean   @default(false)
+  deletedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  roleId   String?
+  userRole Role?   @relation(fields: [roleId], references: [id])
+
+  auditLogs                   AuditLog[]
+  savedViews                  SavedView[]
+  savedReports                SavedReport[]
+  passwordResets              PasswordReset[]
+  loginVerificationChallenges LoginVerificationChallenge[]
+  userSessions                UserSession[]
+  userActivities              UserActivity[]
+  trackingLogs                CestTrackingLog[]
+  announcements               Announcement[]
+
+  // Chat
+  conversations    ConversationParticipant[]
+  messages         Message[]
+  messageReactions MessageReaction[]
+
+  blockedUsers BlockedUser[] @relation("Blocker")
+  blockedBy    BlockedUser[] @relation("Blocked")
+
+  @@index([role])
+  @@index([roleId])
+  @@index([active])
+  @@index([province])
+  @@index([deleted, createdAt])
+  @@index([deleted, active])
+  @@index([deleted, role])
+  @@index([deleted, province])
+}
+
+model Announcement {
+  id             String   @id @default(cuid())
+  title          String
+  content        String
+  attachmentName String?
+  attachmentUrl  String?
+  channels       String   @default("[]") // JSON channels: IN_APP, EMAIL
+  status         String   @default("PUBLISHED")
+  createdById    String
+  createdByName  String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([createdById])
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isSystem    Boolean  @default(false) // Protected role
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  permissions RolePermission[]
+
+  @@index([isSystem, name])
+  @@index([updatedAt])
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  action      String   @unique // e.g., "project:create"
+  description String?
+  module      String // UI group
+  createdAt   DateTime @default(now())
+
+  roles RolePermission[]
+
+  @@index([module])
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model Project {
+  id                           String    @id @default(cuid())
+  cestCode                     String    @unique // Project code
+  title                        String
+  year                         Int
+  province                     String
+  implementingAgency           String
+  projectLeader                String
+  projectLeaderEmail           String?
+  projectLeaderMobile          String?
+  secondaryImplementingAgency  String?
+  secondaryProjectLeader       String?
+  secondaryProjectLeaderEmail  String?
+  secondaryProjectLeaderMobile String?
+  agencyEmail                  String?
+  agencyContactPerson          String?
+  agencyMobile                 String?
+  fundSource                   String
+  amountDisbursed              Float?
+  internallyManaged            String?
+  projectType                  String?
+  dostFunding                  Float     @default(0)
+  counterpartFundingSource     String?
+  counterpartFunding           Float?
+  secondaryFundingSource       String?
+  secondaryFunding             Float?
+  totalFunding                 Float     @default(0)
+  dateOfFundRelease            DateTime?
+  checkLddapNo                 String?
+  projectStart                 DateTime?
+  projectEnd                   DateTime?
+  extensionRealignment         String?
+  semestralDeadline            DateTime?
+  firstSemestralDeadline       String?
+  secondSemestralDeadline      String?
+  semestralReportingDeadline   DateTime?
+  firstSemestralReport         String?
+  secondSemestralReport        String?
+  liquidationDueDate           DateTime?
+  status                       String    @default("ONGOING")
+  liquidationStatus            String    @default("FOR_LIQUIDATION")
+  donationStatus               String    @default("NOT_APPLICABLE")
+  technologyDeployed           String    @default("[]") // JSON technologies
+  noOfTechnologiesDeployed     Int?
+  specificTechDeployed         String?
+  cestEntryPoints              String    @default("[]") // JSON entry points
+  cestHealth                   Boolean   @default(false)
+  cestEconomic                 Boolean   @default(false)
+  cestDrrm                     Boolean   @default(false)
+  cestEnvironmental            Boolean   @default(false)
+  cestHrd                      Boolean   @default(false)
+  trainingToBeConducted        String?
+
+  nameOfGroupBeneficiaries      String?
+  isGIDA                        Boolean @default(false)
+  isConflictArea                Boolean @default(false)
+  isWomensOrg                   Boolean @default(false)
+  isIndigenousPeople            Boolean @default(false)
+  isMarginalizedCommunity       Boolean @default(false)
+  noOfCommunities               Int?
+  noOfGroupBeneficiaries        Int?
+  individualBeneficiariesMale   Int?
+  individualBeneficiariesFemale Int?
+  noOfIndividualBeneficiaries   Int?
+  pwdBeneficiaries              Int?
+  seniorCitizenBeneficiaries    Int?
+  farmerBeneficiaries           Int?
+  fisherfolkBeneficiaries       Int?
+  personsDeprivedOfLiberty      Int?
+  fourPsCount                   Int?
+  noOf4PsBeneficiaries          Int?
+
+  incomeBefore            Float?
+  incomeAfter             Float?
+  incomeChangePercent     Float?
+  productionBefore        Float?
+  productionAfter         Float?
+  productionChangePercent Float?
+  employmentBefore        Float?
+  employmentAfter         Float?
+  employmentChangePercent Float?
+
+  dateLiquidated           DateTime?
+  amountLiquidated         Float?
+  unexpendedBudget         Float?
+  utilizationOfFundsStatus String?
+
+  utilizationRate  Float?
+  driveLink        String?
+  objectives       String?
+  accomplishments  String?
+  impactToLocality String?
+  remarks          String?
+  isDraft          Boolean   @default(false)
+  deleted          Boolean   @default(false)
+  deletedAt        DateTime?
+
+  latitude            Float?
+  longitude           Float?
+  municipality        String?
+  barangay            String?
+  locationDescription String?
+  geoTagMethod        String?
+  geoTaggedAt         DateTime?
+  geoTaggedBy         String?
+  geoReviewStatus     String    @default("UNREVIEWED")
+  geoReviewedAt       DateTime?
+  geoReviewedBy       String?
+  geoReviewNotes      String?
+
+  donationRegistry        DonationRegistry?
+  projectRequirementChecklist ProjectRequirementChecklist?
+  liquidationDocChecklist LiquidationDocChecklist?
+  notifications           NotificationLog[]
+  auditLogs               AuditLog[]
+  inspectionReports       InspectionReport[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([province])
+  @@index([status])
+  @@index([year])
+  @@index([liquidationStatus])
+  @@index([donationStatus])
+  @@index([province, year])
+  @@index([province, status])
+  @@index([status, year])
+  @@index([isDraft])
+  @@index([updatedAt])
+  @@index([deleted, updatedAt])
+  @@index([deleted, status, year])
+  @@index([deleted, province, year])
+  @@index([deleted, province, status, year])
+  @@index([deleted, province, updatedAt])
+  @@index([deleted, projectLeaderEmail])
+  @@index([deleted, secondaryProjectLeaderEmail])
+  @@index([deleted, geoReviewStatus])
+  @@index([deleted, liquidationDueDate])
+  @@index([deleted, semestralDeadline])
+  @@index([status, liquidationDueDate])
+  @@index([status, semestralDeadline])
+  @@index([status, semestralReportingDeadline])
+  @@index([status, dateOfFundRelease])
+  @@index([status, projectEnd])
+  @@index([deleted, donationStatus, province])
+  @@index([deleted, projectType, province, year])
+  @@index([deleted, latitude, longitude])
+  @@index([deleted, province, municipality])
+  @@index([projectType])
+}
+
+model RpmoProject {
+  id                 String    @id @default(cuid())
+  projectNo          Int
+  cestCode           String?   @unique
+  province           String?
+  title              String
+  year               Int
+  implementingAgency String?
+  projectLeader      String?
+  dateOfFundRelease  String?
+  checkLddapNo       String?
+  fundSource         String?
+  projectStart       String?
+  projectEnd         String?
+  extensionRealignment String?
+  firstSemestralReport String?
+  secondSemestralReport String?
+  amountDisbursed    Float?
+  internallyManaged  String?
+  dostFunding        Float?
+  counterpartFundingSource String?
+  counterpartFunding Float?
+  totalFunding       Float?
+  municipality       String?
+  barangay           String?
+  nameOfBeneficiaries String?
+  isGIDA             Boolean   @default(false)
+  isConflictArea     Boolean   @default(false)
+  isWomensOrg        Boolean   @default(false)
+  isIndigenousPeople Boolean   @default(false)
+  isMarginalizedCommunity Boolean @default(false)
+  noOfCommunities    Int?
+  noOfGroupBeneficiaries Int?
+  individualBeneficiariesMale Int?
+  individualBeneficiariesFemale Int?
+  noOfIndividualBeneficiaries Int?
+  pwdBeneficiaries   Int?
+  seniorCitizenBeneficiaries Int?
+  farmerBeneficiaries Int?
+  fisherfolkBeneficiaries Int?
+  personsDeprivedOfLiberty Int?
+  fourPsCount        Int?
+  noOf4PsBeneficiaries Int?
+  noOfTechnologiesDeployed Int?
+  specificTechDeployed String?
+  cestHealth         Boolean   @default(false)
+  cestEconomic       Boolean   @default(false)
+  cestDrrm           Boolean   @default(false)
+  cestEnvironmental  Boolean   @default(false)
+  cestHrd            Boolean   @default(false)
+  incomeBefore       Float?
+  incomeAfter        Float?
+  incomeChangePercent Float?
+  productionBefore   Float?
+  productionAfter    Float?
+  productionChangePercent Float?
+  employmentBefore   Float?
+  employmentAfter    Float?
+  employmentChangePercent Float?
+  dateLiquidated     String?
+  amountLiquidated   Float?
+  unexpendedBudget   Float?
+  utilizationOfFundsStatus String?
+  donationStatus     String?
+  impactToLocality   String?
+  objectives         String?
+  accomplishments    String?
+  fundCharging       String?
+  amount             Float?
+  projectDuration    String?
+  semestralDue       String?
+  liquidationDueDate DateTime?
+  status             String    @default("ONGOING")
+  liquidationStatus  String    @default("FOR_LIQUIDATION")
+  driveLink          String?
+  remarks            String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([year])
+  @@index([province])
+  @@index([status])
+  @@index([liquidationStatus])
+}
+
+model DonationRegistry {
+  id               String   @id @default(cuid())
+  projectId        String   @unique
+  project          Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  seqNo            Int?
+  province         String
+  letterRequest    String   @default("NOT_SUBMITTED")
+  letterRequestUrl String?
+  endorsement      String   @default("NOT_SUBMITTED")
+  endorsementUrl   String?
+  equipmentList    String   @default("NOT_SUBMITTED")
+  equipmentListUrl String?
+  par              String   @default("NOT_SUBMITTED")
+  parUrl           String?
+  tafr             String   @default("NOT_SUBMITTED")
+  tafrUrl          String?
+  ptr              String   @default("NOT_SUBMITTED")
+  ptrUrl           String?
+  itr              String   @default("NOT_SUBMITTED")
+  itrUrl           String?
+  remarks          String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([province])
+  @@index([province, seqNo])
+  @@index([province, updatedAt])
+  @@index([seqNo])
+}
+
+model ProjectRequirementChecklist {
+  id             String   @id @default(cuid())
+  projectId      String   @unique
+  project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  entries        String   @default("{}")
+  remarks        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([projectId])
+  @@index([updatedAt])
+}
+
+model NotificationLog {
+  id          String    @id @default(cuid())
+  projectId   String?
+  project     Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  ruleId      String?
+  triggerType String?
+  channel     String
+  recipient   String
+  sentAt      DateTime  @default(now())
+  deliveredAt DateTime?
+  status      String
+  errorMsg    String?
+  retriedAt   DateTime?
+  retryCount  Int       @default(0)
+  metadata    String?   @default("{}")
+
+  @@index([projectId])
+  @@index([ruleId])
+  @@index([status])
+  @@index([sentAt])
+  @@index([projectId, sentAt])
+  @@index([ruleId, sentAt])
+  @@index([status, sentAt])
+  @@index([channel, sentAt])
+  @@index([triggerType, sentAt])
+  @@index([triggerType, ruleId, sentAt])
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  resourceType String   @default("project")
+  resourceId   String
+  projectId    String?
+  project      Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  userName     String?
+  field        String
+  oldValue     String?
+  newValue     String?
+  action       String   @default("UPDATE")
+  changedAt    DateTime @default(now())
+
+  @@index([resourceType, resourceId])
+  @@index([projectId])
+  @@index([userId])
+  @@index([changedAt])
+}
+
+model LiquidationDocChecklist {
+  id                  String              @id @default(cuid())
+  projectId           String?             @unique
+  project             Project?            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  seqNo               Int?
+  dateReleased        DateTime?
+  implementationStart DateTime?
+  implementationEnd   String?
+  afr                 Boolean             @default(false)
+  terminalReports     Boolean             @default(false)
+  par                 Boolean             @default(false)
+  lep                 Boolean             @default(false)
+  personnelList       Boolean             @default(false)
+  rci                 Boolean             @default(false)
+  rd                  Boolean             @default(false)
+  copyOfOr            Boolean             @default(false)
+  jev                 Boolean             @default(false)
+  insuranceWarranty   Boolean             @default(false)
+  scheduleAP          Boolean             @default(false)
+  reportIncome        Boolean             @default(false)
+  certCompletion      Boolean             @default(false)
+  form14              Boolean             @default(false)
+  status              String              @default("PENDING")
+  remarks             String?
+  forDonation         String?
+  acctAfr             Boolean             @default(false)
+  acctLep             Boolean             @default(false)
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  documents           ChecklistDocument[]
+
+  @@index([status])
+  @@index([seqNo])
+  @@index([status, seqNo])
+  @@index([implementationStart, status])
+  @@index([createdAt])
+}
+
+model ChecklistDocument {
+  id             String                  @id @default(cuid())
+  checklistId    String
+  checklist      LiquidationDocChecklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+  fileName       String
+  originalName   String
+  fileSize       Int
+  mimeType       String
+  filePath       String
+  documentType   String?
+  uploadedBy     String
+  uploadedByName String
+  createdAt      DateTime                @default(now())
+
+  @@index([checklistId])
+  @@index([checklistId, createdAt])
+}
+
+model BudgetAllocation {
+  id             String   @id @default(cuid())
+  province       String
+  year           Int
+  allotted       Float    @default(0)
+  ciiGia         Float    @default(0)
+  leverageFund   Float    @default(0)
+  dostInvested   Float    @default(0)
+  actualUtilized Float    @default(0)
+  counterpart    Float    @default(0)
+  cest2          Float    @default(0)
+  others         Float    @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([province, year])
+  @@index([year, province])
+  @@index([updatedAt])
+}
+
+model NotificationRule {
+  id          String  @id @default(cuid())
+  triggerType String  @unique
+  name        String? @default("")
+  description String? @default("")
+  enabled     Boolean @default(true)
+
+  // Reminder timing
+  leadDays       String  @default("[]")
+  customLeadDays String? @default("[]")
+
+  // Channels
+  emailEnabled Boolean @default(true)
+  inAppEnabled Boolean @default(true)
+
+  // Schedule window
+  scheduleStart String? @default("09:00")
+  scheduleEnd   String? @default("18:00")
+  weekdaysOnly  Boolean @default(true)
+  timezone      String? @default("Asia/Manila")
+
+  // Frequency
+  minIntervalHours      Int? @default(24)
+  maxDailyNotifications Int? @default(3)
+
+  // Escalation
+  escalateTo          String?
+  escalateEmail       String?
+  escalateMobile      String?
+  escalationLevel     Int     @default(1)
+  maxEscalationLevels Int     @default(3)
+
+  // Conditions
+  conditions String? @default("{}")
+
+  // Template
+  emailTemplateId String?
+
+  // Metadata
+  category     String? @default("general")
+  priority     String  @default("medium")
+  isTemplate   Boolean @default(false)
+  templateUses Int     @default(0)
+
+  // Audit
+  createdBy String?
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  escalations NotificationEscalation[]
+
+  @@index([enabled])
+  @@index([category])
+  @@index([triggerType])
+}
+
+model NotificationEscalation {
+  id             String   @id @default(cuid())
+  ruleId         String
+  level          Int
+  triggerType    String
+  delayHours     Int
+  escalateTo     String?
+  escalateEmail  String?
+  escalateMobile String?
+  emailEnabled   Boolean  @default(true)
+  conditions     String?  @default("{}")
+  createdAt      DateTime @default(now())
+
+  rule NotificationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@unique([ruleId, level])
+}
+
+model Logbook {
+  id                String    @id @default(cuid())
+  type              String
+  province          String?
+  code              String
+  date              DateTime
+  time              String
+  documentTitle     String
+  documentType      String?
+  amount            Float?
+  source            String?
+  releasedBy        String?
+  receivedBy        String?
+  releasedTo        String?
+  checkAda          String?
+  dateReleasedCheck DateTime?
+  proofLink         String?
+  comment           String?
+  status            String    @default("Ongoing")
+  remarks           String?
+  attachmentLinks   String    @default("[]")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([type])
+  @@index([province])
+  @@index([province, type, date])
+  @@index([date])
+  @@index([code])
+  @@index([status])
+  @@index([type, date, time])
+  @@index([type, status, date])
+  @@index([type, code])
+  @@index([type, documentTitle, date])
+  @@index([documentType])
+  @@index([updatedAt])
+}
+
+model SavedView {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  filters     String // JSON filters
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@index([userId, updatedAt])
+}
+
+model SavedReport {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  filters     String // JSON filters
+  chartType   String?
+  layout      String? // JSON layout
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@index([userId, createdAt])
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([userId, used, expiresAt])
+}
+
+model LoginVerificationChallenge {
+  id                 String    @id @default(cuid())
+  userId             String
+  challengeTokenHash String    @unique
+  codeHash           String
+  expiresAt          DateTime
+  resendAvailableAt  DateTime
+  verifiedAt         DateTime?
+  consumedAt         DateTime?
+  attempts           Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+model UserSession {
+  id                String    @id @default(cuid())
+  userId            String
+  token             String    @unique
+  ipAddress         String?
+  userAgent         String?
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  expiresAt         DateTime
+  lastSeen          DateTime  @default(now())
+  reauthenticatedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isActive])
+  @@index([expiresAt])
+  @@index([userId, isActive, expiresAt])
+  @@index([userId, lastSeen])
+  @@index([userId, reauthenticatedAt])
+}
+
+model UserActivity {
+  id         String   @id @default(cuid())
+  userId     String
+  action     String
+  resource   String?
+  resourceId String?
+  metadata   String?  @default("{}")
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([action])
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+}
+
+model SystemSetting {
+  key       String   @id
+  value     String?
+  isSecret  Boolean  @default(true)
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([updatedAt])
+}
+
+model InspectionReport {
+  id            String   @id @default(cuid())
+  projectId     String
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title         String
+  inspectedBy   String
+  inspectedAt   DateTime @default(now())
+  overallRating String   @default("GOOD")
+  remarks       String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  items InspectionItem[]
+
+  @@index([projectId])
+  @@index([projectId, inspectedAt])
+}
+
+model InspectionItem {
+  id          String           @id @default(cuid())
+  reportId    String
+  report      InspectionReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  category    String
+  itemName    String
+  description String?
+  photoUrl    String?
+  rating      String           @default("GOOD")
+  remarks     String?
+  sortOrder   Int              @default(0)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([reportId])
+  @@index([reportId, category, sortOrder])
+}
+
+model Psto {
+  id          Int           @id @default(autoincrement())
+  name        String        @unique
+  shortName   String
+  cestEntries QrCestEntry[]
+}
+
+model ReportQuarter {
+  id                Int                  @id @default(autoincrement())
+  year              Int
+  quarter           String
+  label             String
+  cestEntries       QrCestEntry[]
+  fourPsEntries     QrFourPsEntry[]
+  fourPsEngagements QrFourPsEngagement[]
+  epahpEntries      QrEpahpEntry[]
+
+  @@unique([year, quarter])
+}
+
+model QrCestKpi {
+  id                 Int           @id @default(autoincrement())
+  name               String        @unique
+  category           String
+  sortOrder          Int
+  isSexDisaggregated Boolean       @default(false)
+  isIntervention     Boolean       @default(false)
+  entries            QrCestEntry[]
+}
+
+model QrCestEntry {
+  id        Int      @id @default(autoincrement())
+  quarterId Int
+  kpiId     Int
+  pstoId    Int
+  value     Int      @default(0)
+  male      Int?
+  female    Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  quarter ReportQuarter @relation(fields: [quarterId], references: [id], onDelete: Cascade)
+  kpi     QrCestKpi     @relation(fields: [kpiId], references: [id], onDelete: Cascade)
+  psto    Psto          @relation(fields: [pstoId], references: [id], onDelete: Cascade)
+
+  @@unique([quarterId, kpiId, pstoId])
+  @@index([quarterId])
+  @@index([kpiId])
+  @@index([pstoId])
+}
+
+model QrCestJobsGenerated {
+  id           String   @id @default(cuid())
+  year         Int
+  province     String   @default("BILIRAN")
+  projectTitle String
+  q1Male       Int      @default(0)
+  q1Female     Int      @default(0)
+  q2Male       Int      @default(0)
+  q2Female     Int      @default(0)
+  q3Male       Int      @default(0)
+  q3Female     Int      @default(0)
+  q4Male       Int      @default(0)
+  q4Female     Int      @default(0)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([year])
+  @@index([province])
+  @@index([year, sortOrder])
+  @@index([year, province, sortOrder])
+}
+
+model QrFourPsEntry {
+  id                     Int      @id @default(autoincrement())
+  quarterId              Int
+  agency                 String
+  program                String
+  interventionType       String
+  location               String
+  dateConducted          String
+  beneficiariesServed    Int      @default(0)
+  graduatingExitedServed Int?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  quarter ReportQuarter @relation(fields: [quarterId], references: [id], onDelete: Cascade)
+
+  @@index([quarterId])
+}
+
+model QrFourPsEngagement {
+  id                 Int      @id @default(autoincrement())
+  quarterId          Int
+  activityName       String
+  objectiveDateVenue String?
+  issuesConcerns     String?
+  actionsTaken       String?
+  createdAt          DateTime @default(now())
+
+  quarter ReportQuarter @relation(fields: [quarterId], references: [id], onDelete: Cascade)
+
+  @@index([quarterId])
+}
+
+model QrEpahpProgram {
+  id                   Int            @id @default(autoincrement())
+  demandClusterProgram String
+  targetDescription    String
+  entries              QrEpahpEntry[]
+}
+
+model QrEpahpEntry {
+  id            Int      @id @default(autoincrement())
+  quarterId     Int
+  programId     Int
+  cboNumber     Int
+  cboName       String?
+  members       Int      @default(0)
+  areaAddress   String?
+  trainingTitle String?
+  amount        String   @default("NA")
+  status        String?
+  challenge     String?
+  waysForward   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  quarter ReportQuarter  @relation(fields: [quarterId], references: [id], onDelete: Cascade)
+  program QrEpahpProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@index([quarterId])
+  @@index([programId])
+}
+
+model QrElcacProject {
+  id           Int                 @id @default(autoincrement())
+  papName      String              @unique
+  lgeEntries   QrElcacLgeEntry[]
+  prlecEntries QrElcacPrlecEntry[]
+}
+
+model QrElcacLgeEntry {
+  id             Int      @id @default(autoincrement())
+  projectId      Int
+  year           Int
+  month          Int
+  activities     Int      @default(0)
+  attendees      Int      @default(0)
+  remarks        String?
+  issuesConcerns String?
+  narrative      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  project QrElcacProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, year, month])
+  @@index([projectId])
+  @@index([year, projectId, month])
+}
+
+model QrElcacPrlecEntry {
+  id            Int      @id @default(autoincrement())
+  projectId     Int
+  year          Int
+  month         Int
+  beneficiaries Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  project QrElcacProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, year, month])
+  @@index([projectId])
+  @@index([year, projectId, month])
+}
+
+// ========================
+// CEST File Tracker Module
+// ========================
+
+enum TrackingStatus {
+  PSTO
+  ORD
+  TO
+  ARD
+  RPMO
+}
+
+enum TrackingRouteType {
+  PSTO_INITIATED // PSTO -> ORD -> TO
+  TO_INITIATED // TO -> ARD -> ORD -> TO -> PSTO
+}
+
+enum LogClassification {
+  INCOMING // PSTO -> RPMO
+  OUTGOING // RPMO -> PSTO
+  INTERNAL // Within RPMO (ORD, ARD, TO)
+}
+
+model CestDocument {
+  id          Int     @id @default(autoincrement())
+  documentNo  String  @unique // Barcode value
+  title       String
+  description String?
+  formLink    String?
+
+  // Tracking
+  origin        TrackingStatus
+  currentStatus TrackingStatus
+  routeType     TrackingRouteType
+  isCompleted   Boolean           @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  trackingLogs CestTrackingLog[]
+
+  @@index([documentNo])
+  @@index([currentStatus])
+  @@index([createdAt])
+  @@index([currentStatus, createdAt])
+  @@index([isCompleted, createdAt])
+  @@index([routeType, createdAt])
+}
+
+model PublicLogbookUpdateToken {
+  id          String    @id @default(cuid())
+  documentNo  String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  lastUsedAt  DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  @@index([documentNo, expiresAt])
+  @@index([documentNo, revokedAt])
+  @@index([expiresAt])
+}
+
+model CestTrackingLog {
+  id         Int      @id @default(autoincrement())
+  documentId Int
+  timestamp  DateTime @default(now())
+
+  // Movement details
+  fromStatus     TrackingStatus
+  toStatus       TrackingStatus
+  classification LogClassification
+
+  // Actor
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id])
+  name   String? // Manual actor name
+
+  remarks  String?
+  metadata String? // JSON metadata
+
+  createdAt DateTime @default(now())
+
+  document CestDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@index([timestamp])
+  @@index([classification])
+  @@index([userId])
+  @@index([documentId, timestamp])
+  @@index([classification, timestamp])
+  @@index([toStatus, timestamp])
+}
+
+// ========================
+// Chat Module
+// ========================
+
+model Conversation {
+  id   String  @id @default(cuid())
+  type String  @default("DIRECT") // DIRECT, GROUP
+  name String? // Group chat name
+
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  lastMessageAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  theme       String @default("blue")
+  customEmoji String @default("+1")
+
+  @@index([lastMessageAt])
+  @@index([lastMessageAt, id])
+}
+
+model ConversationParticipant {
+  conversationId String
+  userId         String
+  joinedAt       DateTime  @default(now())
+  lastReadAt     DateTime? // Read receipts
+  muted          Boolean   @default(false)
+  archived       Boolean   @default(false)
+  deleted        Boolean   @default(false)
+  nickname       String?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+  @@index([userId, deleted, archived])
+  @@index([conversationId, deleted])
+}
+
+model Message {
+  id             String  @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String? // Optional for attachments
+  replyToId      String?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo      Message?     @relation("ReplyTo", fields: [replyToId], references: [id])
+  replies      Message[]    @relation("ReplyTo")
+
+  attachments MessageAttachment[]
+  reactions   MessageReaction[]
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  deleted        Boolean  @default(false)
+  isPinned       Boolean  @default(false)
+  isForwarded    Boolean  @default(false)
+  deletedByUsers String   @default("[]") // JSON user IDs
+
+  @@index([conversationId])
+  @@index([createdAt])
+  @@index([conversationId, createdAt, id])
+  @@index([conversationId, isPinned, createdAt])
+  @@index([senderId, createdAt])
+}
+
+model MessageAttachment {
+  id        String @id @default(cuid())
+  messageId String
+  fileUrl   String
+  fileName  String
+  fileType  String
+  fileSize  Int?
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([messageId])
+  @@index([messageId, createdAt])
+  @@index([createdAt, id])
+}
+
+model BlockedUser {
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+}
+
+model MessageReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
+  @@index([userId])
+}
+
+// ========================
+// Fund Utilization Module
+// ========================
+
+model FundUtilization {
+  id                 String  @id @default(cuid())
+  province           String
+  year               Int
+  fundSource         String  @default("CEST")
+  projectTitle       String?
+  implementingOffice String?
+
+  // Totals from expenditures
+  totalAllotment   Float @default(0)
+  totalPlannedPS   Float @default(0)
+  totalPlannedMOOE Float @default(0)
+  totalPlannedCO   Float @default(0)
+  totalActualPS    Float @default(0)
+  totalActualMOOE  Float @default(0)
+  totalActualCO    Float @default(0)
+  utilizationRate  Float @default(0)
+
+  // Status
+  status  String  @default("DRAFT") // DRAFT, SUBMITTED, APPROVED
+  remarks String?
+
+  // Approval
+  preparedBy     String?
+  preparedByName String?
+  approvedBy     String?
+  approvedByName String?
+  approvedAt     DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  expenditures FundUtilizationExpenditure[]
+  components   FundUtilizationComponent[]
+
+  @@unique([province, year, fundSource])
+  @@index([province])
+  @@index([year])
+  @@index([status])
+  @@index([province, year])
+  @@index([year, province])
+  @@index([status, year])
+  @@index([updatedAt])
+}
+
+model FundUtilizationComponent {
+  id                String          @id @default(cuid())
+  fundUtilizationId String
+  fundUtilization   FundUtilization @relation(fields: [fundUtilizationId], references: [id], onDelete: Cascade)
+
+  name        String // e.g., "Component I: Internally Managed", "Component II: Community Project"
+  description String?
+  sortOrder   Int     @default(0)
+
+  // Totals
+  totalPlanned Float @default(0)
+  totalActual  Float @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  expenditures FundUtilizationExpenditure[]
+
+  @@index([fundUtilizationId])
+  @@index([fundUtilizationId, sortOrder])
+}
+
+enum ExpenditureType {
+  PS // Personal Services
+  MOOE // Maintenance and Other Operating Expenses
+  CO // Capital Outlay
+}
+
+enum ExpenditureCategory {
+  // Personal services
+  SALARIES_WAGES
+  OTHER_PERSONNEL_BENEFITS
+
+  // MOOE
+  TRAVELING_EXPENSES
+  TRAINING_EXPENSES
+  OFFICE_SUPPLIES
+  FUEL_OIL_LUBRICANTS
+  COMMUNICATION_EXPENSES
+  REPAIRS_MAINTENANCE
+  INSURANCE_PREMIUMS
+  REPRESENTATION_EXPENSES
+  RENT_LEASE
+  SUBSCRIPTION_EXPENSES
+  OTHER_MOOE
+
+  // Community projects
+  EQUIPMENT_LGU
+
+  // Capital outlay
+  CAPITAL_EQUIPMENT
+  CAPITAL_INFRASTRUCTURE
+  CAPITAL_OTHER
+  OTHER
+}
+
+model FundUtilizationExpenditure {
+  id                String          @id @default(cuid())
+  fundUtilizationId String
+  fundUtilization   FundUtilization @relation(fields: [fundUtilizationId], references: [id], onDelete: Cascade)
+
+  componentId String?
+  component   FundUtilizationComponent? @relation(fields: [componentId], references: [id], onDelete: SetNull)
+
+  type        ExpenditureType
+  category    ExpenditureCategory
+  description String // e.g., "Project Technical Assistant I @ Php 32,300.00/mo."
+
+  // Yearly allotment
+  totalAllotment Float @default(0)
+
+  // Planned monthly
+  plannedJan Float @default(0)
+  plannedFeb Float @default(0)
+  plannedMar Float @default(0)
+  plannedApr Float @default(0)
+  plannedMay Float @default(0)
+  plannedJun Float @default(0)
+  plannedJul Float @default(0)
+  plannedAug Float @default(0)
+  plannedSep Float @default(0)
+  plannedOct Float @default(0)
+  plannedNov Float @default(0)
+  plannedDec Float @default(0)
+
+  // Actual monthly
+  actualJan Float @default(0)
+  actualFeb Float @default(0)
+  actualMar Float @default(0)
+  actualApr Float @default(0)
+  actualMay Float @default(0)
+  actualJun Float @default(0)
+  actualJul Float @default(0)
+  actualAug Float @default(0)
+  actualSep Float @default(0)
+  actualOct Float @default(0)
+  actualNov Float @default(0)
+  actualDec Float @default(0)
+
+  // Quarterly totals
+  plannedQ1 Float @default(0)
+  plannedQ2 Float @default(0)
+  plannedQ3 Float @default(0)
+  plannedQ4 Float @default(0)
+  actualQ1  Float @default(0)
+  actualQ2  Float @default(0)
+  actualQ3  Float @default(0)
+  actualQ4  Float @default(0)
+
+  // Totals
+  plannedTotal Float @default(0)
+  actualTotal  Float @default(0)
+
+  sortOrder Int     @default(0)
+  remarks   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([fundUtilizationId])
+  @@index([componentId])
+  @@index([type])
+  @@index([fundUtilizationId, type, sortOrder])
+  @@index([componentId, sortOrder])
+}
+
+model CestImplementationImportBatch {
+  id             String   @id @default(cuid())
+  source         String
+  importedById   String?
+  importedByName String?
+  createdAt      DateTime @default(now())
+
+  planRows         CestImplementationPlanRow[]
+  monitoringRows   CestImplementationMonitoringRow[]
+  statusRows       CestImplementationStatusRow[]
+  expectedExpenses CestImplementationExpectedExpense[]
+}
+
+model CestImplementationPlanRow {
+  id            String   @id @default(cuid())
+  batchId       String
+  year          Int
+  province      String?
+  title         String
+  projectLeader String?
+  ps            Float?
+  mooe          Float?
+  co            Float?
+  total         Float?
+  level         String
+  sourceFile    String?
+  sourceRowId   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  batch CestImplementationImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId])
+  @@index([year])
+  @@index([province])
+}
+
+model CestImplementationMonitoringRow {
+  id          String   @id @default(cuid())
+  batchId     String
+  section     String?
+  particulars String
+  allotment   Float?
+  recorded    Float?
+  isTotal     Boolean  @default(false)
+  sourceFile  String?
+  sourceRowId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  year        Int
+
+  batch CestImplementationImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId])
+  @@index([year])
+}
+
+model CestImplementationStatusRow {
+  id              String   @id @default(cuid())
+  batchId         String
+  province        String?
+  title           String
+  projectCost     Float?
+  obligated       Float?
+  balance         Float?
+  utilizationRate Float?
+  remarks         String?
+  sourceFile      String?
+  sourceRowId     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  year            Int
+
+  batch CestImplementationImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId])
+  @@index([year])
+  @@index([province])
+}
+
+model CestImplementationExpectedExpense {
+  id          String   @id @default(cuid())
+  batchId     String
+  particulars String
+  amount      Float?
+  sourceFile  String?
+  sourceRowId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  year        Int
+
+  batch CestImplementationImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId])
+  @@index([year])
+}

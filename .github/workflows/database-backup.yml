@@ -1,0 +1,78 @@
+name: Database Backup
+
+on:
+  schedule:
+    # Runs at 2:00 AM Asia/Manila. GitHub cron schedules use UTC.
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Export PostgreSQL backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+
+    steps:
+      - name: Validate required secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -z "${SUPABASE_DB_URL}" ]; then
+            echo "SUPABASE_DB_URL secret is required."
+            exit 1
+          fi
+
+          if [ -z "${BACKUP_PASSWORD}" ]; then
+            echo "BACKUP_PASSWORD secret is required."
+            exit 1
+          fi
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Dump and encrypt database
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          BACKUP_NAME="cest-portal-db-$(date -u +'%Y%m%dT%H%M%SZ')"
+          mkdir -p "${BACKUP_NAME}"
+
+          supabase db dump --db-url "${SUPABASE_DB_URL}" --role-only -f "${BACKUP_NAME}/roles.sql"
+          supabase db dump --db-url "${SUPABASE_DB_URL}" -f "${BACKUP_NAME}/schema.sql"
+          supabase db dump --db-url "${SUPABASE_DB_URL}" --data-only --use-copy -f "${BACKUP_NAME}/data.sql"
+
+          tar -czf "${BACKUP_NAME}.tar.gz" "${BACKUP_NAME}"
+          gpg \
+            --symmetric \
+            --cipher-algo AES256 \
+            --batch \
+            --yes \
+            --passphrase "${BACKUP_PASSWORD}" \
+            --output "${BACKUP_NAME}.tar.gz.gpg" \
+            "${BACKUP_NAME}.tar.gz"
+
+          sha256sum "${BACKUP_NAME}.tar.gz.gpg" > "${BACKUP_NAME}.tar.gz.gpg.sha256"
+
+          echo "BACKUP_NAME=${BACKUP_NAME}" >> "${GITHUB_ENV}"
+          ls -lh "${BACKUP_NAME}.tar.gz.gpg" "${BACKUP_NAME}.tar.gz.gpg.sha256"
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_NAME }}
+          path: |
+            ${{ env.BACKUP_NAME }}.tar.gz.gpg
+            ${{ env.BACKUP_NAME }}.tar.gz.gpg.sha256
+          retention-days: 30
+          if-no-files-found: error

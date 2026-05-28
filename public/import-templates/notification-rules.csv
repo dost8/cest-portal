@@ -1,0 +1,2 @@
+triggerType,name,description,category,priority,enabled,emailEnabled,inAppEnabled,leadDays,customLeadDays,scheduleStart,scheduleEnd,weekdaysOnly,timezone,minIntervalHours,maxDailyNotifications,escalateTo,escalateEmail,escalateMobile,escalationLevel,maxEscalationLevels,conditions,isTemplate
+LIQUIDATION_DUE,Liquidation Due Reminder,Reminder before liquidation due date,deadlines,high,true,true,false,true,30;14;7,,08:00,17:00,true,Asia/Manila,24,3,Supervisor,supervisor@example.com,09123456789,1,3,"{}",false

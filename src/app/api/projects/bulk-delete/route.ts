@@ -1,0 +1,116 @@
+import { NextRequest } from "next/server";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { canDeleteProject } from "@/lib/permissions";
+import { invalidateProjectCache } from "@/lib/db-cache";
+import { invalidateReportCaches } from "@/lib/cache";
+import { logger } from "@/lib/logger";
+import {
+  logSensitiveMutation,
+  noStoreMutationJson,
+  requireRecentMutationSession,
+} from "@/lib/mutation-security";
+import { sanitizeId } from "@/lib/sanitize";
+
+const MAX_BULK_PROJECTS = 100;
+
+function normalizeIds(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return Array.from(
+    new Set(value.map((id) => sanitizeId(String(id || ""))).filter(Boolean)),
+  ).slice(0, MAX_BULK_PROJECTS + 1);
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const session = await auth();
+    if (!session) {
+      return noStoreMutationJson({ error: "Unauthorized" }, { status: 401 });
+    }
+    const recentSessionError = await requireRecentMutationSession(
+      request,
+      session as any,
+      "Please sign in again before bulk-deleting projects.",
+    );
+    if (recentSessionError) return recentSessionError;
+
+    const body = await request.json();
+    const ids = normalizeIds(body.ids);
+    if (ids.length === 0) {
+      return noStoreMutationJson(
+        { error: "Invalid project IDs" },
+        { status: 400 },
+      );
+    }
+    if (ids.length > MAX_BULK_PROJECTS) {
+      return noStoreMutationJson(
+        { error: `Maximum ${MAX_BULK_PROJECTS} projects per bulk delete` },
+        { status: 400 },
+      );
+    }
+
+    const projects = await prisma.project.findMany({
+      where: { id: { in: ids }, deleted: false },
+      select: {
+        id: true,
+        province: true,
+        projectLeaderEmail: true,
+      },
+    });
+
+    if (projects.length !== ids.length) {
+      return noStoreMutationJson(
+        { error: "One or more projects were not found" },
+        { status: 404 },
+      );
+    }
+
+    const currentUser = {
+      id: session.user.id,
+      role: session.user.role as any,
+      province: session.user.province ?? undefined,
+      email: session.user.email ?? undefined,
+      permissions: session.user.permissions,
+    };
+
+    if (
+      !projects.every((project) =>
+        canDeleteProject(currentUser as any, project as any),
+      )
+    ) {
+      return noStoreMutationJson({ error: "Forbidden" }, { status: 403 });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.project.updateMany({
+        where: { id: { in: ids }, deleted: false },
+        data: { deleted: true, deletedAt: new Date() },
+      });
+    });
+
+    invalidateProjectCache();
+    invalidateReportCaches();
+
+    await logSensitiveMutation(
+      request,
+      session as any,
+      "PROJECT_BULK_DELETE",
+      "project",
+      undefined,
+      {
+        count: ids.length,
+        projectIds: ids,
+      },
+    );
+
+    return noStoreMutationJson({
+      message: `Successfully deleted ${ids.length} projects`,
+    });
+  } catch (error) {
+    logger.error("Bulk delete error:", error);
+    return noStoreMutationJson(
+      { error: "Failed to delete projects" },
+      { status: 500 },
+    );
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "crons": [
+    {
+      "path": "/api/notifications/run",
+      "schedule": "0 22 * * *"
+    },
+    {
+      "path": "/api/notifications/quarterly-report/check",
+      "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/security-maintenance",
+      "schedule": "30 18 * * *"
+    }
+  ],
+  "functions": {
+    "src/app/api/quarterly-reports/cest/report/route.ts": {
+      "maxDuration": 30
+    },
+    "src/app/api/quarterly-reports/four-ps/report/route.ts": {
+      "maxDuration": 30
+    },
+    "src/app/api/quarterly-reports/epahp/report/route.ts": {
+      "maxDuration": 30
+    },
+    "src/app/api/quarterly-reports/elcac/report/route.ts": {
+      "maxDuration": 30
+    },
+    "src/app/api/fund-utilization/export/summary/route.ts": {
+      "maxDuration": 30
+    },
+    "src/app/api/fund-utilization/export/detail/route.ts": {
+      "maxDuration": 30
+    },
+    "src/app/api/export/budget-allocation/route.ts": {
+      "maxDuration": 30
+    },
+    "src/app/tracker/report/route.ts": {
+      "maxDuration": 30
+    },
+    "src/app/tracker/qr-template/route.ts": {
+      "maxDuration": 30
+    }
+  }
+}

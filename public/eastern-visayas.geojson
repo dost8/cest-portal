@@ -1,0 +1,119 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "province": "BILIRAN",
+        "name": "Biliran"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [124.38, 11.43],
+            [124.38, 11.63],
+            [124.62, 11.63],
+            [124.62, 11.43],
+            [124.38, 11.43]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "province": "LEYTE",
+        "name": "Leyte"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [124.35, 9.85],
+            [124.35, 11.45],
+            [125.05, 11.45],
+            [125.05, 9.85],
+            [124.35, 9.85]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "province": "SOUTHERN_LEYTE",
+        "name": "Southern Leyte"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [124.90, 9.85],
+            [124.90, 10.45],
+            [125.55, 10.45],
+            [125.55, 9.85],
+            [124.90, 9.85]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "province": "SAMAR",
+        "name": "Samar"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [124.55, 11.10],
+            [124.55, 12.05],
+            [125.15, 12.05],
+            [125.15, 11.10],
+            [124.55, 11.10]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "province": "EASTERN_SAMAR",
+        "name": "Eastern Samar"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [125.10, 11.00],
+            [125.10, 12.00],
+            [125.75, 12.00],
+            [125.75, 11.00],
+            [125.10, 11.00]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "province": "NORTHERN_SAMAR",
+        "name": "Northern Samar"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [124.20, 12.00],
+            [124.20, 12.65],
+            [124.95, 12.65],
+            [124.95, 12.00],
+            [124.20, 12.00]
+          ]
+        ]
+      }
+    }
+  ]
+}

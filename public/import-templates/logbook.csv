@@ -1,0 +1,2 @@
+code,date,time,documentTitle,documentType,amount,source,releasedBy,receivedBy,releasedTo,checkAda,dateReleasedCheck,proofLink,comment,status,remarks
+IN-20260413-001,2026-04-13,09:30:00,Purchase Request,Incoming,25000,DOST Region VIII,,Records Unit,Accounting,,,https://example.com/proof.pdf,,Received,Initial receipt logged

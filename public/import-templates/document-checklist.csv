@@ -1,0 +1,2 @@
+projectId,cestCode,seqNo,dateReleased,implementationStart,implementationEnd,afr,terminalReports,par,lep,personnelList,rci,rd,copyOfOr,jev,insuranceWarranty,scheduleAP,reportIncome,certCompletion,form14,status,remarks,forDonation,acctAfr,acctLep
+,LEY-2026-001,1,2026-01-15,2026-02-01,2026-11-30,true,false,true,false,true,false,false,false,false,false,false,false,false,false,PENDING,Pending terminal report,For donation review,true,false
